@@ -1,0 +1,53 @@
+name: football_prediction
+version: "0.1.0"
+config-version: 2
+profile: football_prediction
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # Root of the data lake (local folder in Docker, s3://... in the cloud)
+  lake_path: "{{ env_var('LAKE_PATH', '../data/lake') }}"
+  config_dir: "{{ env_var('FP_CONFIG_DIR', '../config') }}"
+  # Rolling form windows (number of previous matches) and the per-team metrics averaged over them
+  # Must match elo.home_advantage in config/settings.yml
+  elo_home_advantage: 60
+  # Rest days are capped so the summer break doesn't dominate the feature
+  max_days_rest: 30
+  form_windows: [5, 10]
+  form_metrics:
+    - goals_for
+    - goals_against
+    - shots_for
+    - shots_against
+    - shots_on_target_for
+    - shots_on_target_against
+    - corners_for
+    - corners_against
+    - fouls_committed
+    - fouls_suffered
+    - yellow_cards
+    - red_cards
+    - points
+
+models:
+  football_prediction:
+    +meta:
+      owner: "data-engineering"
+    staging:
+      +materialized: view
+      +tags: ["staging"]
+    intermediate:
+      +materialized: table
+      +tags: ["intermediate"]
+    marts:
+      +materialized: external
+      +format: parquet
+      +tags: ["gold"]

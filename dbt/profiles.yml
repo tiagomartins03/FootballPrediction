@@ -1,0 +1,26 @@
+# One DuckDB file per environment locally. In the cloud, swap the prd target for
+# dbt-athena (AWS) or dbt-databricks (Azure) - the models don't change.
+football_prediction:
+  target: "{{ env_var('FP_ENV', 'dev') }}"
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('WAREHOUSE_DIR', '../data/warehouse') }}/fp_dev.duckdb"
+      threads: 4
+    qa:
+      type: duckdb
+      path: "{{ env_var('WAREHOUSE_DIR', '../data/warehouse') }}/fp_qa.duckdb"
+      threads: 4
+    prd:
+      type: duckdb
+      path: "{{ env_var('WAREHOUSE_DIR', '../data/warehouse') }}/fp_prd.duckdb"
+      threads: 4
+    # Example cloud target (requires dbt-athena-community):
+    # prd_aws:
+    #   type: athena
+    #   s3_staging_dir: s3://fp-prd-athena-results-<account>/
+    #   s3_data_dir: s3://fp-prd-lake-<account>/gold/
+    #   region_name: us-east-1
+    #   database: awsdatacatalog
+    #   schema: fp_prd
+    #   threads: 4

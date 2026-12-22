@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: fct_match_features
+    description: >
+      Gold training table. One row per played match; columns prefixed f_ are pre-match
+      features, result/home_goals/away_goals are targets, book_p_* is the bookmaker benchmark.
+      Exported to the lake as parquet (gold/fct_match_features.parquet).
+    meta:
+      owner: data-engineering
+      consumers: ["fp.ml.train"]
+      contains_pii: false
+      sla: "refreshed every Tuesday 06:00 UTC during the season"
+    columns:
+      - name: match_id
+        tests: [unique, not_null]
+      - name: result
+        tests:
+          - accepted_values:
+              values: ["H", "D", "A"]
+      - name: f_home_elo
+        tests: [not_null]
+      - name: f_away_elo
+        tests: [not_null]
+      - name: book_p_home
+        description: "Bookmaker implied probability of a home win (margin removed)."
+
+  - name: fct_fixture_features
+    description: "Gold scoring table: upcoming fixtures with the same f_ features as fct_match_features."
+    meta:
+      owner: data-engineering
+      consumers: ["fp.ml.predict"]
+      contains_pii: false
+    columns:
+      - name: home_team_id
+        tests: [not_null]
+      - name: away_team_id
+        tests: [not_null]

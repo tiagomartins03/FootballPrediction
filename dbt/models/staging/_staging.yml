@@ -1,0 +1,74 @@
+version: 2
+
+models:
+  - name: stg_matches
+    description: "Played Premier League matches from silver (PySpark output). Grain: one row per match."
+    meta:
+      source_system: football-data.co.uk
+      layer: silver
+      contains_pii: false
+      licence: "football-data.co.uk terms - do not redistribute raw data"
+    columns:
+      - name: match_id
+        description: "Deterministic hash of season, date, home and away team."
+        tests: [unique, not_null]
+      - name: season
+        description: "football-data season code, e.g. 2425 = 2024/25."
+        tests: [not_null]
+      - name: match_date
+        tests: [not_null]
+      - name: home_team_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_teams')
+              field: team_id
+      - name: away_team_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_teams')
+              field: team_id
+      - name: result
+        description: "Full-time result: H (home win), D (draw), A (away win)."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["H", "D", "A"]
+      - name: home_goals
+        tests: [not_null]
+      - name: away_goals
+        tests: [not_null]
+      - name: referee
+        description: "Referee name (public information, not treated as personal data)."
+
+  - name: stg_fixtures
+    description: "Upcoming fixtures with pre-match odds."
+    columns:
+      - name: home_team_id
+        tests: [not_null]
+      - name: away_team_id
+        tests: [not_null]
+
+  - name: stg_elo_match
+    description: "Pre-match Elo ratings computed in fp.ml.elo."
+    columns:
+      - name: match_id
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              to: ref('stg_matches')
+              field: match_id
+
+  - name: stg_elo_current
+    description: "Latest Elo per team."
+    columns:
+      - name: team_id
+        tests: [unique, not_null]
+
+  - name: stg_teams
+    description: "Canonical team reference from config/team_name_map.csv."
+    columns:
+      - name: team_id
+        tests: [unique, not_null]

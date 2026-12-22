@@ -1,0 +1,4 @@
+# Keep LF line endings so shell commands and Docker builds behave the same on Windows
+* text=auto eol=lf
+*.parquet binary
+*.duckdb binary

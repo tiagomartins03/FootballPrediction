@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: int_team_matches
+    description: "Long format: one row per team per match, from that team's perspective."
+    tests:
+      - unique_combination:
+          columns: ["match_id", "team_id"]
+
+  - name: int_team_rolling_form
+    description: >
+      Pre-match rolling averages per team. Windows end one match before kick-off,
+      so a match never contributes to its own features.
+    columns:
+      - name: prior_matches
+        description: "Number of matches the team played before this one (in the dataset)."
+        tests: [not_null]
+
+  - name: int_team_current_form
+    description: "Form after each team's latest match - input for upcoming fixtures."
+    columns:
+      - name: team_id
+        tests: [unique, not_null]
