@@ -70,8 +70,7 @@ def load_rounds(code: str) -> dict[tuple[str, str], int]:
         ids = {r["team_name"]: r["team_id"] for r in csv.DictReader(f)}
     matches = json.loads(path.read_text(encoding="utf-8"))["matches"]
     return {
-        (ids[normalise_team(m["team1"])], ids[normalise_team(m["team2"])]): int(m["round"].split()[-1])
-        for m in matches
+        (ids[normalise_team(m["team1"])], ids[normalise_team(m["team2"])]): int(m["round"].split()[-1]) for m in matches
     }
 
 

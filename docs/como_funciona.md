@@ -427,3 +427,65 @@ docker compose up -d --build frontend    # reconstrói e sobe o site (após muda
 | Para quê | Desenvolver o site | Versão publicada |
 | Mudança no código React | Aparece na hora | Precisa de `--build` |
 | Mudança nos dados | Recarregar a página | Recarregar a página |
+
+### 9.3 Do zero, a partir do GitHub
+
+Para rodar o projeto num computador novo, ou testar a experiência de quem baixa o projeto, é
+preciso ter instalados o [Git](https://git-scm.com/) e o
+[Docker Desktop](https://www.docker.com/products/docker-desktop/), e o Docker Desktop precisa
+estar aberto.
+
+```powershell
+git clone https://github.com/tiagomartins03/FootballPrediction.git
+cd FootballPrediction
+copy .env.example .env
+docker compose up -d --build     # a primeira vez leva alguns minutos (imagem do Airflow)
+docker compose ps                # tudo "healthy"; o airflow-init termina com "Exited (0)"
+```
+
+**O clone vem sem dados.** O `.gitignore` deixa de fora `data/` e `frontend/public/data/`,
+porque os dados do football-data.co.uk não devem ser redistribuídos. Por isso, o site em
+http://localhost:3000 mostra "Nenhuma previsão encontrada" até o pipeline rodar uma vez:
+
+1. Abra http://localhost:8080 (usuário e senha `airflow`).
+2. Ative a DAG **`premier_league_backfill`** e clique em ▶. Ela baixa todas as temporadas desde
+   2014/15 e executa o pipeline completo (Spark, Elo, dbt, treino e previsão). Só precisa rodar
+   uma vez.
+3. Com todas as tarefas verdes, gere o arquivo do site:
+
+   ```powershell
+   docker compose exec airflow-scheduler fp export-frontend
+   ```
+
+4. Recarregue http://localhost:3000.
+5. Ative a DAG **`premier_league_weekly`** para as atualizações de toda terça-feira.
+
+**Cuidados:**
+
+- **Um projeto por vez:** duas cópias do projeto usam as mesmas portas (8080 e 3000). Antes de
+  subir uma, rode `docker compose down` na outra. O nome da pasta define o nome do projeto no
+  Docker, então pastas diferentes têm contêineres e banco do Airflow separados.
+- **Já tem o projeto?** Não precisa clonar de novo: na pasta existente, basta
+  `docker compose up -d --build`. Os dados em `data/` são reaproveitados.
+- **Para apagar uma cópia de teste:** `docker compose down -v --rmi all` dentro dela e depois
+  apague a pasta.
+
+### 9.4 Comandos úteis do Docker
+
+| Comando | O que faz |
+|---|---|
+| `docker compose up -d` | Liga todos os contêineres em segundo plano |
+| `docker compose up -d --build` | Reconstrói as imagens e liga (após mudar Dockerfile, requirements ou o código React) |
+| `docker compose ps` | Mostra o status de cada contêiner |
+| `docker compose logs -f airflow-scheduler` | Acompanha o log de um serviço (Ctrl+C para sair) |
+| `docker compose exec airflow-scheduler bash` | Abre um terminal Linux dentro do contêiner |
+| `docker compose down` | Desliga e remove os contêineres (dados em `data/` e banco do Airflow ficam) |
+| `docker compose down -v` | Igual, e apaga também o banco do Airflow (histórico das DAGs) |
+| `docker system df` | Mostra quanto espaço o Docker está usando |
+| `docker system prune -a --volumes` | Apaga tudo o que não está em uso: imagens, cache de build, volumes |
+
+O Docker Desktop guarda tudo num disco virtual
+(`%LOCALAPPDATA%\Docker\wsl\disk\docker_data.vhdx`) que nem sempre encolhe depois de uma
+limpeza. Para devolver o espaço ao Windows: feche o Docker Desktop e, no PowerShell como
+Administrador, rode `wsl --shutdown` e depois
+`Optimize-VHD -Path "$env:LOCALAPPDATA\Docker\wsl\disk\docker_data.vhdx" -Mode Full`.
