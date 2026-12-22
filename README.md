@@ -1,5 +1,7 @@
 # ⚽ FootballPrediction — Premier League Match Outcome Prediction
 
+[![CI](https://github.com/tiagomartins03/FootballPrediction/actions/workflows/ci.yml/badge.svg)](https://github.com/tiagomartins03/FootballPrediction/actions/workflows/ci.yml)
+
 End-to-end data engineering + ML project that predicts **Premier League** match outcomes
 (home win / draw / away win) and benchmarks the model against bookmaker odds.
 
@@ -133,7 +135,7 @@ Club badges are trademarks of their clubs: check usage rights before publishing 
 | Selected by | `FP_ENV` in `.env` → dbt target | `infra/terraform/envs/<env>` |
 | Warehouse | `data/warehouse/fp_<env>.duckdb` | Athena / Glue database `fp_<env>` |
 | Lake | `data/lake` | `s3://fp-<env>-lake-<account>` |
-| Promotion | — | GitHub Actions: dev on merge, qa/prd with manual approval |
+| Promotion | — | Planned: GitHub Actions CD, dev on merge, qa/prd with manual approval |
 
 ## Repository layout
 
@@ -149,7 +151,7 @@ Club badges are trademarks of their clubs: check usage rights before publishing 
 ├── config/                   seasons, team-name mapping
 ├── infra/terraform/          modules + envs/dev|qa|prd (S3, Glue, ECR, IAM, budget)
 ├── docker/airflow/           Airflow image (Java + Spark + dbt in an isolated venv)
-├── .github/workflows/        CI (lint, tests, dbt, terraform) + CD (promotion)
+├── .github/workflows/        CI: ruff, pytest, end-to-end (Spark + dbt + ML), terraform, frontend
 ├── tests/                    pytest unit tests
 └── docs/                     architecture, data dictionary, governance, observability
 ```
